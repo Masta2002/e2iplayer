@@ -28,6 +28,7 @@ from Plugins.Extensions.IPTVPlayer.libs.ecdsa import NIST256p as ECDSA_NIST256p,
 from Plugins.Extensions.IPTVPlayer.libs.jsunpack import get_packed_data
 from Plugins.Extensions.IPTVPlayer.libs.pCommon import common
 from Plugins.Extensions.IPTVPlayer.libs.secretbox import secretbox as nacl_secretbox
+from Plugins.Extensions.IPTVPlayer.libs.subtitlesmatch import langCode, normalizeTitle
 from Plugins.Extensions.IPTVPlayer.libs.torrserver import isTorrentLink
 from Plugins.Extensions.IPTVPlayer.libs.urlparserhelper import altchaPayload, captchaParser, decorateUrl, getDirectM3U8Playlist, getImpersonateM3U8Playlist, getMPDLinksWithMeta, requireDownloaderForDisguisedHls, unpackJSPlayerParams, VIDUPME_decryptPlayerParams, safeEvalExpression
 from Plugins.Extensions.IPTVPlayer.libs.youtube_dl.utils import clean_html
@@ -147,10 +148,10 @@ class urlparser:
             "1azayf9w.xyz": self.pp.parserBYSE,
             "1fichier.com": self.pp.parser1FICHIERCOM,
             "1vid.xyz": self.pp.parserJWPLAYER,
-            "2embed.cc": self.pp.parser2EMBED,  # add 211126 (filma365: server list, StreamWish first)
             "20demidistance9elongations.com": self.pp.parserVOESX,  # add 061026
             "222i8x.lol": self.pp.parserBYSE,
             "26efp.com": self.pp.parserJWPLAYER,
+            "2embed.cc": self.pp.parser2EMBED,  # add 211126 (filma365: server list, StreamWish first)
             "30sensualizeexpression.com": self.pp.parserVOESX,  # add 061026
             "321naturelikefurfuroid.com": self.pp.parserVOESX,  # add 061026
             "35volitantplimsoles5.com": self.pp.parserVOESX,  # add 061026
@@ -328,6 +329,7 @@ class urlparser:
             "disk.yandex.com": self.pp.parserYANDEXDISK,
             "disk.yandex.ru": self.pp.parserYANDEXDISK,
             "disneycdn.net": self.pp.parserSBS,  # add 061026
+            "dizipal": self.pp.parserDIZIPAL,  # add 141126 (hostdizipal sets host_name - the player domain changes)
             "dlions.pro": self.pp.parserJWPLAYER,  # add 061026
             "do0od.com": self.pp.parserDOOD,
             "do7go.com": self.pp.parserDOOD,
@@ -378,10 +380,10 @@ class urlparser:
             "edwardarriveoften.com": self.pp.parserVOESX,  # add 061026
             "eghjrutf.sbs": self.pp.parserJWPLAYER,  # add 061026
             "eghzrutw.sbs": self.pp.parserJWPLAYER,  # add 061026
-            "egybestvid.com": self.pp.parserJWPLAYER,  # add 211126 (egybest "CimaBox")
             "egsyxurh.sbs": self.pp.parserJWPLAYER,  # add 061026
             "egsyxutd.sbs": self.pp.parserJWPLAYER,  # add 061026
             "egtpgrvh.sbs": self.pp.parserJWPLAYER,
+            "egybestvid.com": self.pp.parserJWPLAYER,  # add 211126 (egybest "CimaBox")
             "ellenpoliticalfollow.com": self.pp.parserVOESX,  # add 061026
             "embed.hamml.com": self.pp.parserVIDHLS,  # add 051226 (moviztime, a 302 to vidhls.com)
             "embed69.org": self.pp.parserEMBED69,  # add 241026
@@ -430,8 +432,8 @@ class urlparser:
             "filemoon.wf": self.pp.parserBYSE,
             "fileone.tv": self.pp.parserFILEONETV,
             "filewatch.space": self.pp.parserJWPLAYER,  # add 081026
-            "filma365.strp2p.site": self.pp.parserSBS,
             "film77.xyz": self.pp.parserJWPLAYER,  # add 131126 (packed jwplayer, brstej)
+            "filma365.strp2p.site": self.pp.parserSBS,
             "filmi9.upns.xyz": self.pp.parserSBS,  # add 061026
             "firestream.site": self.pp.parserFIRESTREAM,  # add 061026
             "firestream.to": self.pp.parserFIRESTREAM,
@@ -474,8 +476,8 @@ class urlparser:
             "gupload.site": self.pp.parserGUPLOAD,  # add 061026
             "gupload.xyz": self.pp.parserGUPLOAD,
             "guxhag.com": self.pp.parserJWPLAYER,  # add 061026
-            "gvfiosuab.com": self.pp.parserSTREAMUP,  # add 101226
             "gvfiosuab.co": self.pp.parserSTREAMUP,  # add 271126
+            "gvfiosuab.com": self.pp.parserSTREAMUP,  # add 101226
             # h
             "hailindihg.com": self.pp.parserJWPLAYER,  # add 061026
             "hanerix.com": self.pp.parserJWPLAYER,  # add 061026 (StreamWish mirror, e.g. pornbusy)
@@ -487,7 +489,6 @@ class urlparser:
             "hdfilmcehennemi.mobi": self.pp.parserHDFILMCEHENNEMI,  # add 241026 (hdfilmcehennemi "Close" player)
             "hdfilmcehennemi.nl": self.pp.parserHDFILMCEHENNEMI,  # add 241026 (hdfilmcehennemi /rplayer/ "Rapidrame")
             "hdfilmcehennemi.ws": self.pp.parserHDFILMCEHENNEMI,  # add 241026 (redirects to the current domain)
-            "dizipal": self.pp.parserDIZIPAL,  # add 141126 (hostdizipal sets host_name - the player domain changes)
             "hdsplay.xyz": self.pp.parserJWPLAYER,  # add 071026 (VidHide /v/ player, e.g. jetanimes)
             "hdsplay2.xyz": self.pp.parserBYSE,  # add 071026 (Byse /e/ player, e.g. jetanimes)
             "hdup1.com": self.pp.parserJWPLAYER,  # add 131126 (packed jwplayer, brstej)
@@ -585,6 +586,7 @@ class urlparser:
             "lauradaydo.com": self.pp.parserVOESX,  # add 061026
             "liiivideo.com": self.pp.parserJWPLAYER,  # add 081026
             "lisatrialidea.com": self.pp.parserVOESX,  # add 061026
+            "live.streamtheworld.com": self.pp.parserSTREAMTHEWORLD,  # add 061226 (<n>.live.streamtheworld.com)
             "loadvid.com": self.pp.parserLOADVID,  # add 071026 (cdn.loadvid.com, pornbusy)
             "lolololo.store": self.pp.parserSBS,  # add 031026 (Streamp2p "#id" player, not the earnvids lolololu.website)
             "lolololu.website": self.pp.parserJWPLAYER,
@@ -698,6 +700,7 @@ class urlparser:
             "mysportzfy.com": self.pp.parserJWPLAYER,
             "myvidplay.com": self.pp.parserDOOD,
             # n
+            "n1mwq.org": self.pp.parserBYSE,  # add 151126 (Byse frontend, videoteka)
             "nathanfromsubject.com": self.pp.parserVOESX,  # add 061026
             "ncdn22.xyz": self.pp.parserHQQ,  # add 061026
             "nectareousoverelate.com": self.pp.parserVOESX,  # add 061026
@@ -707,7 +710,6 @@ class urlparser:
             "netu.to": self.pp.parserHQQ,
             "netu.tv": self.pp.parserHQQ,
             "niramirus.com": self.pp.parserJWPLAYER,  # add 061026 (StreamWish mirror, e.g. pornbusy)
-            "n1mwq.org": self.pp.parserBYSE,  # add 151126 (Byse frontend, videoteka)
             "nonesnanking.com": self.pp.parserVOESX,  # add 061026
             "nova.upn.one": self.pp.parserSBS,
             "nuvorel.top": self.pp.parserJWPLAYER,  # add 211126 (StreamRuby: all Ruby domains redirect here)
@@ -789,7 +791,9 @@ class urlparser:
             "seekplayer.vip": self.pp.parserSBS,
             "sendvid.com": self.pp.parserSENDVID,  # fix 071026
             "sethniceletter.com": self.pp.parserVOESX,  # add 061026
+            "setplay": self.pp.parserSETPLAY,  # add 111226 (hostsetfilmizle sets host_name - the bridge domain changes)
             "setplay.sbs": self.pp.parserSETPLAY,  # add 191126 (setfilmizle bridge page -> fastplay.mom)
+            "setplay.skin": self.pp.parserSETPLAY,  # add 111226 (setfilmizle bridge page, new domain)
             "sevstar933krop.com": self.pp.parserCOLLAPS,  # add 131126 (Collaps / HDVB vid<n>. player, kinogo; other domains: COLLAPS_IFRAME_RE)
             "sfastwish.com": self.pp.parserJWPLAYER,
             "shadwo.pro": self.pp.parserALBAPLAYER,  # add 181026 (w.shadwo.pro/albaplayer/ -> anaplayer.online, aflamfree series)
@@ -831,6 +835,7 @@ class urlparser:
             "streamadblockplus.com": self.pp.parserSTREAMTAPE,
             "streamain.com": self.pp.parserSTREAMAIN,  # add 131126
             "streamcash.to": self.pp.parserSTREAMCASH,
+            "streamcorecdn.com": self.pp.parserSTREAMCORECDN,  # add 111226 (dizipalorjinal player of some series)
             "streamff.com": self.pp.parserSTREAMFF,  # add 131126
             "streamfile.net": self.pp.parserJWPLAYER,  # add 091026
             "streamhihi.com": self.pp.parserJWPLAYER,
@@ -851,7 +856,6 @@ class urlparser:
             "streamtapeadblock.art": self.pp.parserSTREAMTAPE,  # add 061026
             "streamtapeadblockuser.xyz": self.pp.parserSTREAMTAPE,  # add 061026
             "streamtheworld.com": self.pp.parserSTREAMTHEWORLD,  # add 061226
-            "live.streamtheworld.com": self.pp.parserSTREAMTHEWORLD,  # add 061226 (<n>.live.streamtheworld.com)
             "streamup.cc": self.pp.parserSTREAMUP,  # add 061026
             "streamup.ws": self.pp.parserSTREAMUP,
             "streamusk.com": self.pp.parserSTREAMUSK,  # add 131126
@@ -976,13 +980,14 @@ class urlparser:
             "videoland.cfd": self.pp.parserSBS,  # add 061026
             "videoland.sbs": self.pp.parserJWPLAYER,  # add 061026
             "videopark.top": self.pp.parserVIDEOPARK,  # add 191126 (jetfilmizle "Vip")
+            "videoplays": self.pp.parserVIDEOPLAYS,  # add 111226 (hostdizipalorjinal sets host_name - the player domain changes)
+            "videoplays.cfd": self.pp.parserVIDEOPLAYS,  # add 111226 (dizipalorjinal player)
             "videoshar.uns.bio": self.pp.parserSBS,  # add 061026
             "viderea.online": self.pp.parserSTREAMUP,  # add 061026
             "videzz.net": self.pp.parserJWPLAYER,
             "vidfast.pro": self.pp.parserVIDCORE,
             "vidfast.vc": self.pp.parserVIDCORE,
             "vidhide.com": self.pp.parserJWPLAYER,  # add 061026
-            "vidhls.com": self.pp.parserVIDHLS,  # add 051226 (moviztime, before resolved in the host)
             "vidhide.fun": self.pp.parserJWPLAYER,  # add 061026
             "vidhidefast.com": self.pp.parserJWPLAYER,  # add 061026
             "vidhidehub.com": self.pp.parserJWPLAYER,
@@ -990,6 +995,7 @@ class urlparser:
             "vidhidepre.com": self.pp.parserJWPLAYER,  # add 061026
             "vidhidepro.com": self.pp.parserJWPLAYER,  # add 061026
             "vidhidevip.com": self.pp.parserJWPLAYER,  # add 031026
+            "vidhls.com": self.pp.parserVIDHLS,  # add 051226 (moviztime, before resolved in the host)
             "vidlink.pro": self.pp.parserVIDLINK,
             "vidlo.us": self.pp.parserJWPLAYER,  # add 211026
             "vidload.co": self.pp.parserVIDLOADCO,
@@ -1084,8 +1090,8 @@ class urlparser:
             "voeunblck.com": self.pp.parserVOESX,  # add 061026
             "voeunblk.com": self.pp.parserVOESX,  # add 061026
             "voeunblock.com": self.pp.parserVOESX,  # add 061026
-            "vood78.xyz": self.pp.parserJWPLAYER,  # add 131126 (film77 player domain, brstej)
             "volvovideo.top": self.pp.parserJWPLAYER,  # add 061026
+            "vood78.xyz": self.pp.parserJWPLAYER,  # add 131126 (film77 player domain, brstej)
             "vortexvisionworks.com": self.pp.parserVORTEXVISION,  # add 131126
             "vrra.top": self.pp.parserVRRATOP,
             "vrrstream.ru": self.pp.parserVRRATOP,
@@ -3564,7 +3570,8 @@ class pageParser(CaptchaHelper):
         return requireDownloaderForDisguisedHls(urltab)
 
     def parserSETPLAY(self, baseUrl):  # add 191126
-        # setplay.sbs/player/stfplay.php?t=... (setfilmizle "SetPlay"): a bridge page whose SPG.cerceve("..", "<coded>", "<key>")
+        # setplay.skin/player/stfplay.php?t=... (setfilmizle "SetPlay", before setplay.sbs; the host also sends
+        # host_name "setplay"): a bridge page whose SPG.cerceve("..", "<coded>", "<key>")
         # holds the fastplay player url: base64 XOR base64 key, "url|..."
         printDBG("parserSETPLAY baseUrl[%r]" % baseUrl)
         baseUrl = strwithmeta(baseUrl)
@@ -6871,6 +6878,94 @@ class pageParser(CaptchaHelper):
             else:
                 urltab.append({"name": str(source.get("label") or "mp4"), "url": strwithmeta(fileUrl, meta)})
         return urltab
+
+    def parserVIDEOPLAYS(self, baseUrl):  # add 111226
+        # videoplays.cfd/player.html?video=<id> (dizipalorjinal): /api/videos/<id>/token?embed_referrer=<embedding
+        # site> -> {"playlist_url": HLS master on storage<n>.storagedomain.cfd}; the site must be on the player's
+        # allowed domains, the subtitles come from /api/videos/<id>
+        printDBG("parserVIDEOPLAYS baseUrl[%r]" % baseUrl)
+        baseUrl = strwithmeta(baseUrl)
+        videoId = self.cm.ph.getSearchGroups(baseUrl, r"[?&]video=(\d+)")[0]
+        player = urlparser.getDomain(baseUrl, False).rstrip("/")
+        if not videoId:
+            return []
+        referer = baseUrl.meta.get("Referer", "")
+        embedReferrer = urlparser.getDomain(referer, False) if referer else ""
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        HTTP_HEADER.update({"Referer": "%s/player.html?video=%s" % (player, videoId), "Accept": "application/json"})
+        query = "?embed_referrer=" + urllib_quote(embedReferrer, safe="") if embedReferrer else ""
+        sts, data = self.cm.getPage("%s/api/videos/%s/token%s" % (player, videoId, query), {"header": HTTP_HEADER})
+        try:
+            token = json_loads(data) if sts else {}
+        except Exception:
+            printExc()
+            token = {}
+        hlsUrl = token.get("playlist_url", "") if isinstance(token, dict) else ""
+        if not self.cm.isValidUrl(hlsUrl):
+            printDBG("parserVIDEOPLAYS no playlist [%s]" % (data[:200] if sts else self.cm.meta.get("status_code")))
+            return []
+        subTracks = []
+        sts, data = self.cm.getPage("%s/api/videos/%s" % (player, videoId), {"header": HTTP_HEADER})
+        try:
+            for track in (json_loads(data).get("subtitles") or []) if sts else []:
+                if isinstance(track, dict) and self.cm.isValidUrl(track.get("url", "")):
+                    # "Turkish" / "English", on newer uploads "Türkçe" / "İngilizce"
+                    name = ensure_str(track.get("lang") or "")
+                    lang = {"turkce": "tr", "ingilizce": "en"}.get(normalizeTitle(name)) or langCode(name) or name[:2].lower()
+                    title = name or lang
+                    if track.get("forced"):
+                        # the forced track has the same label as the full one ("Turkish" twice)
+                        title = "%s (forced)" % title
+                    subTracks.append({"title": title, "url": track["url"], "lang": lang, "format": "vtt"})
+        except Exception:
+            printExc()
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": player + "/", "Origin": player, "iptv_proto": "m3u8"}
+        if subTracks:
+            meta["external_sub_tracks"] = subTracks
+        return getDirectM3U8Playlist(urlparser.decorateUrl(hlsUrl, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
+
+    def parserSTREAMCORECDN(self, baseUrl):  # add 111226
+        # streamcorecdn.com/dizi/<tmdb>/<season>/<episode> (dizipalorjinal): the page config names the HLS master
+        # (src: "/play.m3u8?id=..&m=master&token=..") - 403 without the player page as Referer - and the subtitles
+        # (tracksData, relative to hlsStorageDomain + hlsBasePath)
+        printDBG("parserSTREAMCORECDN baseUrl[%r]" % baseUrl)
+        baseUrl = strwithmeta(baseUrl)
+        HTTP_HEADER = self.cm.getDefaultHeader(browser="chrome")
+        if baseUrl.meta.get("Referer"):
+            HTTP_HEADER["Referer"] = baseUrl.meta["Referer"]
+        sts, data = self.cm.getPage(baseUrl, {"header": HTTP_HEADER})
+        if not sts:
+            return []
+        src = self.cm.ph.getSearchGroups(data, r'\bsrc:\s*"([^"]+\.m3u8[^"]*)"')[0].replace("\\/", "/")
+        if not src:
+            printDBG("parserSTREAMCORECDN no master in the page")
+            return []
+        player = urlparser.getDomain(baseUrl, False).rstrip("/")
+        hlsUrl = urljoin(baseUrl, src)
+        storage = self.cm.ph.getSearchGroups(data, r'hlsStorageDomain:\s*"([^"]+)"')[0].replace("\\/", "/")
+        basePath = self.cm.ph.getSearchGroups(data, r'hlsBasePath:\s*"([^"]+)"')[0].replace("\\/", "/")
+        subTracks = []
+        try:
+            # tracksData: {"audio": [..], "subtitles": [{"name": "Türkçe", "lang": "tur", "url": "tracks/sub_1/subtitles.vtt"}]}
+            tracksStart = data.find("tracksData:")
+            tracks = JSONDecoder().raw_decode(data[tracksStart + 11:].lstrip())[0] if tracksStart >= 0 else {}
+            for track in (tracks.get("subtitles") or []) if isinstance(tracks, dict) else []:
+                url = ensure_str(track.get("url") or "") if isinstance(track, dict) else ""
+                if url and not self.cm.isValidUrl(url) and storage:
+                    url = storage.rstrip("/") + "/" + basePath.strip("/") + "/" + url.lstrip("/")
+                if self.cm.isValidUrl(url):
+                    code = ensure_str(track.get("lang") or "")
+                    lang = langCode(code) or code[:2]
+                    title = ensure_str(track.get("name") or "") or lang
+                    if track.get("forced"):
+                        title = "%s (forced)" % title
+                    subTracks.append({"title": title, "url": url, "lang": lang, "format": "vtt"})
+        except Exception:
+            printExc()
+        meta = {"User-Agent": HTTP_HEADER["User-Agent"], "Referer": str(baseUrl), "Origin": player, "iptv_proto": "m3u8"}
+        if subTracks:
+            meta["external_sub_tracks"] = subTracks
+        return getDirectM3U8Playlist(urlparser.decorateUrl(hlsUrl, meta), checkExt=False, checkContent=True, sortWithMaxBitrate=99999999)
 
     def parserR2EMBED(self, baseUrl):  # add 031026
         # 71stream.one (/embed/<id>, /download/<id>: Inertia page prop "url") and ult4vid.one (/embed/<id>,

@@ -3752,7 +3752,11 @@ class IPTVExtMoviePlayer(Screen):
 
             audioUri = ''
             videoUri = self.fileSRC
-            multiAudioUri = dashmpd.localMultiAudioUrl(tmpUri.meta) if self.fileSRC.startswith('merge://') else None
+            # only our exteplayer3 builds (EPLAYER3_EXTENDED, 188+) open the local MPD; another build (OpenPLi's) exits at
+            # once without a message - it gets -x with the link's own audio language instead
+            multiAudioUri = None
+            if self.fileSRC.startswith('merge://') and ExtePlayer3Version() >= 188:
+                multiAudioUri = dashmpd.localMultiAudioUrl(tmpUri.meta)
             if multiAudioUri:
                 # a video with several audio languages (YouTube): a local DASH manifest of the video and every
                 # language, the languages are switched in the audio menu (-x takes only one separate audio file)

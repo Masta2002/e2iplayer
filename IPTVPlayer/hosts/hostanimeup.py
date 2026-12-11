@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-LAST_MODIFIED = "21.11.2026"
+LAST_MODIFIED = "11.12.2026"
 # Coding: BY MOHAMED_OS
+# 11.12.2026 - server rows carry an opaque id: POST <episode>?a4sl_media=1 names the player url
 # 21.11.2026 - the site's own players (<cdn>/Anime4up-S<n>/mal/<id>/<ep>/sub/): HLS stream + Arabic subtitle read
 #   from the player page; latest episodes from the new archive cards; page numbers with "1٬611"
 # 21.10.2026 - every hoster mirror of the Megamax server (share4max.com/iframe/<id>) as an own server row,
@@ -386,15 +387,33 @@ class Anime4up(GenericFolderWatchedScraperMixin, CBaseHostClass):
     ###################################################
     # links
     ###################################################
+    def _serverPlayUrl(self, pageUrl, episodeId, serverId):
+        url = pageUrl.split("#")[0]
+        url += ("&" if "?" in url else "?") + "a4sl_media=1"
+        params = dict(self.defaultParams, header=dict(self.HEADER, Referer=pageUrl, Accept="application/json"))
+        sts, ret = self.getPage(url, params, {"ep": episodeId, "kind": "watch", "id": serverId})
+        if not sts:
+            return ""
+        try:
+            return json_loads(ret).get("play", "") or ""
+        except Exception:
+            printExc()
+            return ""
+
     def _servers(self, data, pageUrl):
         # [(label, hoster url)] of an episode page
         servers = []
         nonce = self.cm.ph.getSearchGroups(data, r"""window\.TxPlayerNonce\s*=\s*['"]([^'"]+)['"]""")[0]
+        episodeId = self.cm.ph.getSearchGroups(data, r"const episodeId\s*=\s*(\d+)")[0]
         block = self.cm.ph.getDataBeetwenMarkers(data, 'id="episode-servers"', "</ul>", False)[1]
         for attrs, body in re.findall(r"(?s)<li([^>]*)>(.*?)</li>", block):
-            label = self.cleanHtmlStr(re.sub(r"(?s)<noscript>.*?</noscript>", "", body)).replace("بدون اعلانات", "").strip()
-            label = re.sub(r"\s+", " ", label)
+            label = self.cm.ph.getSearchGroups(body, r"""watch-server-name">([^<]+)<""")[0]
+            label = label or self.cleanHtmlStr(re.sub(r"(?s)<noscript>.*?</noscript>", "", body)).replace("بدون اعلانات", "").strip()
+            label = re.sub(r"\s+", " ", label).strip()
             link = self.cm.ph.getSearchGroups(attrs, r'data-watch="([^"]+)"')[0]
+            if re.match(r"^[a-f0-9]{64}$", link):
+                # 12.2026: data-watch is an opaque server id; POST <episode>?a4sl_media=1 -> {"play": player url}
+                link = self._serverPlayUrl(pageUrl, episodeId, link) if episodeId else ""
             if not link and nonce:
                 # theme AJAX player: data-type / data-i / data-id -> {"embed_url": ...}
                 post = {"post": self.cm.ph.getSearchGroups(body + attrs, r'data-id="([^"]+)"')[0], "nume": self.cm.ph.getSearchGroups(body + attrs, r'data-i="([^"]+)"')[0],

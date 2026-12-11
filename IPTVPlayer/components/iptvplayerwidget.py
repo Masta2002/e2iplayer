@@ -64,7 +64,7 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvtools import FreeSpace as iptvtools
                                                           IsSameDir as iptvtools_IsSameDir, IsSameOrSubDir as iptvtools_IsSameOrSubDir, \
                                                           CleanOldFilesInDir as iptvtools_CleanOldFilesInDir, StartStorageMigrations as iptvtools_StartStorageMigrations, \
                                                           GetIPTVPlayerVersion, GetShortSystemInfo, StripColorCodes, GetHostListTitle, \
-                                                          ExtePlayer3Version, ExtePlayer3CoversBufferingReason, WarmExtePlayer3Info, \
+                                                          ExtePlayer3Version, ExtePlayer3CoversBufferingReason, WarmExtePlayer3Info, IsExecutable, \
                                                           printDBG, printExc, GetHostsList, IsHostEnabled, GetHostTitle, \
                                                           eConnectCallback, GetSkinsDir, GetIconDir, GetPluginDir, \
                                                           SortHostsList, GetHostsOrderList, CSearchHistoryHelper, \
@@ -78,12 +78,14 @@ from Plugins.Extensions.IPTVPlayer.tools.iptvhostgroups import IPTVHostsGroups, 
 from Plugins.Extensions.IPTVPlayer.components.iptvhostpin import AskHostPin, ClearUnlockedHosts, HostNeedsPin, IsHostUnlocked
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvbuffui import E2iPlayerBufferingWidget
 from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdmapi import IPTVDMApi, DMItem
+from Plugins.Extensions.IPTVPlayer.iptvdm.iptvdh import DMHelper
 from Plugins.Extensions.IPTVPlayer.iptvdm import batchdownload
 from Plugins.Extensions.IPTVPlayer.tools import listselection
 from Plugins.Extensions.IPTVPlayer.tools import linkpicker
 from Plugins.Extensions.IPTVPlayer.tools import iptvpaging
 
-from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVPlayerLastHostError, SetIPTVPlayerLastHostError, GetIPTVNotify, GetIPTVSleep
+from Plugins.Extensions.IPTVPlayer.components.iptvplayerinit import TranslateTXT as _, GetIPTVPlayerLastHostError, SetIPTVPlayerLastHostError, GetIPTVNotify, GetIPTVSleep, \
+    SetIPTVPlayerActiveHostGetter
 
 from Plugins.Extensions.IPTVPlayer.components.iptvplayer import IPTVStandardMoviePlayer, IPTVMiniMoviePlayer
 from Plugins.Extensions.IPTVPlayer.components.iptvextmovieplayer import IPTVExtMoviePlayer
@@ -719,6 +721,8 @@ class E2iPlayerWidget(Screen):
             self["list"].setPosterSource(self.getCoverPathOfUrl, self.posterNotShown, Cover.getErrorCoverPath())
         self.showHostsErrorMessage = True
 
+        # the captcha windows (MyE2i) name the host their request comes from
+        SetIPTVPlayerActiveHostGetter(self._getRowsHostName)
         self.onClose.append(self.__onClose)
         # self.onLayoutFinish.append(self.onStart)
         self.onShow.append(self.onStart)
@@ -1135,6 +1139,7 @@ class E2iPlayerWidget(Screen):
         printDBG("E2iPlayerWidget.__del__")
 
     def __onClose(self):
+        SetIPTVPlayerActiveHostGetter(None)
         self.backdropHolder.close()
         # a PIN protected host asks again on the next start
         ClearUnlockedHosts()
@@ -3776,6 +3781,23 @@ class E2iPlayerWidget(Screen):
         meta.pop('iptv_buffering', None)
         return strwithmeta(str(url), meta)
 
+    def _mergeToHlsMasterWithoutFFmpeg(self, url):
+        # an HLS variant + separate audio rendition (merge://) is buffered through ffmpeg unless exteplayer3 >= 188
+        # plays it itself; without /usr/bin/ffmpeg (VTi, images without the package) the buffering stops with
+        # "Utility ffmpeg can not be found" - the HLS master goes to the player instead, its demuxer picks the audio
+        master = url.meta.get('iptv_hls_master', '')
+        buffering = url.meta.get('iptv_buffering', '')
+        if not url.startswith('merge://') or not master or buffering in ('required', 'remux', 'forbidden'):
+            return url
+        # the same decision as playVideo: a player chosen with / without buffering for this host overrides the default
+        if not self.activePlayer.get('buffering', self.checkBuffering(url)) or IsExecutable(DMHelper.GET_FFMPEG_PATH()):
+            return url
+        printDBG("playVideo: merge:// needs ffmpeg buffering, no ffmpeg - HLS master [%s] played instead" % master)
+        meta = dict((key, value) for key, value in url.meta.items() if key not in (
+            'audio_url', 'video_url', 'ff_out_container', 'iptv_audio_lang', 'iptv_audio_label', 'iptv_extra_audios', 'iptv_hls_master'))
+        meta['iptv_proto'] = 'm3u8'
+        return strwithmeta(master, meta)
+
     def isUrlBlocked(self, url, type):
         # shared with the batch download, which looks up its links outside of this screen
         return batchdownload.isUrlBlocked(url, type)
@@ -3864,6 +3886,7 @@ class E2iPlayerWidget(Screen):
 
             if not recorderMode:
                 url = self._dropBufferingFixedByPlayer(url)
+                url = self._mergeToHlsMasterWithoutFFmpeg(url)
                 if url.meta.get('iptv_drm_keys') and self._directPlayerValue() != 'exteplayer':
                     # ClearKey (CENC): only exteplayer3 decrypts with the keys - another player would stop without a word
                     self.stopAutoPlaySequencer()
